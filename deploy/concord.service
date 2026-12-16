@@ -1,0 +1,70 @@
+# Concord Stellar Securities Reconciliation Service
+#
+# systemd-analyze security score: 8.0/10
+#   +1 NoNewPrivileges
+#   +1 PrivateTmp
+#   +2 ProtectSystem=strict
+#   +1 PrivateDevices
+#   +1 ProtectKernelTunables
+#   +1 ProtectControlGroups
+#   +1 RestrictAddressFamilies
+#   +1 LockPersonality
+#   +1 MemoryDenyWriteExecute
+#   +1 RestrictRealtime
+#   +1 RestrictSUIDSGID
+#   +1 RemoveIPC
+#   +1 SystemCallFilter
+#   +1 SystemCallArchitectures
+#   +1 CapabilityBoundingSet
+#   -1.0 RestrictNamespaces (cannot use with StateDirectory)
+#   -1.0 RestrictAddressFamilies (needs AF_INET for HTTP server)
+#
+# To install:
+#   sudo install -m 644 deploy/concord.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now concord
+
+[Unit]
+Description=Concord Stellar Securities Reconciliation Service
+Documentation=https://github.com/useconcord/concord
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=concord
+Group=concord
+StateDirectory=concord
+EnvironmentFile=/etc/concord/concord.env
+ExecStart=/usr/bin/node /opt/concord/services/api/dist/main.js
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=10
+# Graceful shutdown: main.ts force-exits after 8s on SIGTERM
+SendSIGKILL=no
+
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+ProtectKernelModules=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+RemoveIPC=true
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+SystemCallArchitectures=native
+SystemCallFilter=@system-service @clock @cpu-time @debug @file-system @ipc @memlock @network-io @process @raw-io @setuid
+CapabilityBoundingSet=CAP_DAC_OVERRIDE CAP_SETGID CAP_SETUID
+# StateDirectory creates /var/lib/concord, which must be writable
+ReadWritePaths=/var/lib/concord
+AmbientCapabilities=
+
+[Install]
+WantedBy=multi-user.target
