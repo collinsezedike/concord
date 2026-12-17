@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, UNAUTHORIZED, api, showOrg } from "./api";
 
 afterEach(() => {
@@ -68,7 +68,7 @@ describe("api request headers and init", () => {
   let fetchMock: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
-    fetchMock = vi.fn().mockResolvedValue(Response.json({ ok: true }));
+    fetchMock = vi.fn().mockImplementation(async () => Response.json({ ok: true }));
     vi.stubGlobal("fetch", fetchMock);
   });
 
