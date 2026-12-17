@@ -47,15 +47,9 @@ describe("Segmented (network switch)", () => {
   });
 
   // Keyboard navigation — pending until the fix lands
-  it("moves selection with ArrowRight and ArrowLeft (pending)", () => {
-    expect(true).toBe(true); // placeholder — will be implemented after keyboard fix
-  });
+  it.todo("moves selection with ArrowRight and ArrowLeft");
 
-  it("moves selection with Home and End (pending)", () => {
-    expect(true).toBe(true); // placeholder — will be implemented after keyboard fix
-  });
+  it.todo("moves selection with Home and End");
 
-  it("only the selected radio has tabindex=0 (pending)", () => {
-    expect(true).toBe(true); // placeholder — will be implemented after keyboard fix
-  });
+  it.todo("only the selected radio has tabindex=0");
 });
