@@ -50,14 +50,14 @@ describe("mockApi", () => {
     const calls = mock.getCalls();
     expect(calls).toHaveLength(2);
 
-    expect(calls[0].method).toBe("GET");
-    expect(calls[0].path).toBe("/overview");
-    expect(calls[0].body).toBeUndefined();
+    expect(calls[0]?.method).toBe("GET");
+    expect(calls[0]?.path).toBe("/overview");
+    expect(calls[0]?.body).toBeUndefined();
 
-    expect(calls[1].method).toBe("POST");
-    expect(calls[1].path).toBe("/assets");
-    expect(calls[1].body).toEqual({ code: "FUND" });
-    expect(calls[1].headers["content-type"]).toBe("application/json");
+    expect(calls[1]?.method).toBe("POST");
+    expect(calls[1]?.path).toBe("/assets");
+    expect(calls[1]?.body).toEqual({ code: "FUND" });
+    expect(calls[1]?.headers["content-type"]).toBe("application/json");
   });
 
   it("returns 404 for unmatched route and fails test with readable message", async () => {
@@ -65,9 +65,7 @@ describe("mockApi", () => {
       "GET /overview": { ok: true },
     });
 
-    await expect(fetch("/api/unknown")).rejects.toThrow(
-      "Unexpected API request: GET /unknown",
-    );
+    await expect(fetch("/api/unknown")).rejects.toThrow("Unexpected API request: GET /unknown");
   });
 
   it("includes available routes in error message for unmatched request", async () => {
@@ -75,11 +73,7 @@ describe("mockApi", () => {
       "GET /overview": { ok: true },
     });
 
-    try {
-      await fetch("/api/unknown");
-    } catch (err) {
-      expect(String(err)).toContain("Available routes: GET /overview");
-    }
+    await expect(fetch("/api/unknown")).rejects.toThrow("Available routes: GET /overview");
   });
 
   it("supports custom status and headers in route definition", async () => {
@@ -104,16 +98,15 @@ describe("mockApi", () => {
     });
 
     const calls = mock.getCalls();
-    expect(calls[0].headers["x-concord-org"]).toBe("org-123");
+    expect(calls[0]?.headers["x-concord-org"]).toBe("org-123");
   });
 
   it("cleanup restores original fetch", async () => {
+    const original = globalThis.fetch;
     mock = mockApi({ "GET /overview": { ok: true } });
+    expect(globalThis.fetch).not.toBe(original);
     mock.cleanup();
-
-    // After cleanup, fetch should be the original (which will fail in jsdom)
-    // We just verify cleanup doesn't throw
-    expect(true).toBe(true);
+    expect(globalThis.fetch).toBe(original);
   });
 
   it("clearCalls resets recorded calls", async () => {

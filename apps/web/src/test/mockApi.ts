@@ -14,6 +14,8 @@
  * Call `mock.cleanup()` in `afterEach` to restore `fetch`.
  */
 
+import { vi } from "vitest";
+
 export interface MockRoute {
   handler: (body: unknown) => unknown | Promise<unknown>;
   status?: number;
@@ -30,15 +32,17 @@ export interface MockCall {
 
 function parsePath(path: string): { method: string; route: string } {
   const [method, ...rest] = path.split(" ");
-  return { method: method.toUpperCase(), route: rest.join(" ") };
+  return { method: (method ?? "GET").toUpperCase(), route: rest.join(" ") };
 }
 
-function matchRoute(routePattern: string, actualPath: string): boolean {
-  // Exact match for now; could be extended with param support
-  return routePattern === actualPath;
+type Handler = (body: unknown) => unknown;
+type RouteDef = MockRoute | Handler | object;
+
+function isMockRoute(def: RouteDef): def is MockRoute {
+  return typeof (def as { handler?: unknown }).handler === "function";
 }
 
-export function mockApi(routes: Record<string, MockRoute | ((body: unknown) => unknown)>) {
+export function mockApi(routes: Record<string, RouteDef>) {
   const calls: MockCall[] = [];
 
   // Normalize routes to a standard format
@@ -46,17 +50,17 @@ export function mockApi(routes: Record<string, MockRoute | ((body: unknown) => u
   for (const [key, handler] of Object.entries(routes)) {
     const { method, route } = parsePath(key);
     if (typeof handler === "function") {
-      normalizedRoutes[`${method} ${route}`] = { handler };
-    } else {
+      normalizedRoutes[`${method} ${route}`] = { handler: handler as Handler };
+    } else if (isMockRoute(handler)) {
       normalizedRoutes[`${method} ${route}`] = handler;
+    } else {
+      normalizedRoutes[`${method} ${route}`] = { handler: () => handler };
     }
   }
 
-  const originalFetch = globalThis.fetch;
-
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === "string" ? input : input.toString();
-    const path = new URL(url, "http://localhost").pathname;
+    const path = new URL(url, "http://localhost").pathname.replace(/^\/api(?=\/)/, "");
     const method = (init?.method ?? "GET").toUpperCase();
 
     // Find matching route
@@ -77,9 +81,11 @@ export function mockApi(routes: Record<string, MockRoute | ((body: unknown) => u
     if (init?.headers) {
       const h = init.headers as Record<string, string> | Headers | string[][];
       if (h instanceof Headers) {
-        h.forEach((v, k) => { headers[k] = v; });
+        h.forEach((v, k) => {
+          headers[k] = v;
+        });
       } else if (Array.isArray(h)) {
-        for (const [k, v] of h) headers[k] = v;
+        for (const [k, v] of h) if (k !== undefined && v !== undefined) headers[k] = v;
       } else {
         Object.assign(headers, h);
       }
@@ -121,11 +127,11 @@ export function mockApi(routes: Record<string, MockRoute | ((body: unknown) => u
   return {
     calls,
     getCalls: () => calls,
-    clearCalls: () => { calls.length = 0; },
+    clearCalls: () => {
+      calls.length = 0;
+    },
     cleanup: () => {
       vi.unstubAllGlobals();
-      // Restore original fetch
-      globalThis.fetch = originalFetch;
     },
   };
 }
